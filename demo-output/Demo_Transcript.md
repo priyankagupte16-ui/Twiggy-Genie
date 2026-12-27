@@ -1,0 +1,81 @@
+# Twiggy Genie — 20-minute demo transcript
+
+## 00:00 — Welcome to Twiggy Genie
+
+Welcome to Twiggy Genie, a local AI powered food ordering application. In this walkthrough we will explore the interface, discover restaurants and dishes, review a cart, approve a demonstration order, and track its status. We will also look at the services behind the screen and the safety checks that support the workflow. The screens in this video come from an isolated demonstration database. The orders shown here are simulated records and do not send food to a restaurant. Let's begin with the main workspace. Notice the header summarizing the active profile. The left side holds preferences, the center holds discovery and chat, and the right side keeps the cart and order controls close at hand.
+
+## 01:00 — The problem to solve
+
+Choosing a meal involves several decisions. A restaurant might have a good rating but lack a suitable dish. A dish may fit the price range while containing an ingredient the customer wants to avoid. Twiggy Genie brings those decisions into one workflow. The user can set preferences, explore the available catalog, and review the cost before committing. The assistant can help with discovery when its provider is configured. The ordering controls remain available through the interface even when the model is unavailable. This separation helps make the experience easier to inspect and test. The distinction between a suggestion and an action matters here. Browsing a menu should never place an order. The user needs a clear review step before the system records a purchase.
+
+## 02:00 — System architecture
+
+The project uses several cooperating components. Streamlit renders the workspace and manages the current interaction. The agent coordinates conversational requests and calls tools through the Model Context Protocol service. The commerce API owns the business operations and persists records in SQLite. The frontend also uses the tool service for actions such as cart management and tracking. Each layer has a defined responsibility. The model can propose actions, while the commerce service validates them. This makes it possible to test ordering rules independently of the language model and to demonstrate the core workflow without a provider key. The boundaries also help with debugging. If a search fails, check the API and MCP connections first. If browsing succeeds but chat fails, check the model configuration and provider availability.
+
+## 03:00 — The data catalog
+
+The seeded dataset contains one hundred and twenty restaurants and three thousand dishes. Restaurant records include details such as city, cuisine, rating and availability. Dish records link to a restaurant and carry prices, dietary classifications and listed allergens. The import verification checks that identifiers are preserved and that dishes reference valid restaurants. These labels support filtering in the application. They cannot establish real world allergen safety or rule out cross contact. Customers with allergies should still confirm ingredients and preparation practices with the restaurant before ordering real food. The import check reported one hundred and eleven open restaurants and nine closed restaurants. Availability can change in a real service, so a production system would need a reliable live source.
+
+## 04:00 — Set a user profile
+
+The sidebar is where a user starts or updates a session. Select a dietary preference, choose the allergens to avoid, and set a city. An optional budget can limit spending. A zero value represents no budget cap in the interface. Starting the session obtains a demonstration identity from the API. Updating an existing profile preserves that identity so previously placed orders remain available. The top of the workspace summarizes the active choices. During a live demonstration, change one preference and update the session to show how those settings influence subsequent searches. For example, selecting dairy as an allergen should exclude dishes explicitly tagged with dairy. The profile is sent to the service, where the filtering rules can be tested independently.
+
+## 05:00 — Discover restaurants
+
+In the Discover tab, search for restaurants in the selected city. A cuisine can narrow the results further. The directory shows available restaurants with their cuisine, rating and estimated preparation or delivery information where provided. Results are paginated so the user can move through the catalog. The cards also show suggested dishes based on the profile and available budget. If there are no matches, try a different cuisine or city. The application should explain an empty result rather than invent a restaurant or an unavailable dish. Each result is a starting point for exploration. You can inspect a restaurant's matching menu or add one of its suggested dishes. A rating alone does not establish suitability.
+
+## 06:00 — Inspect the menu
+
+Open a restaurant's safe menu to inspect its matching dishes. The menu respects the active profile through the tool and commerce layers. The interface shows available dish details, including price, preparation time and listed allergens. A user can choose a dish and quantity before adding it to the cart. The recommendations are drawn from the catalog, so the user can inspect the underlying options. Remember that a missing allergen label does not prove the absence of an allergen. This demonstration illustrates filtering behavior using the supplied data. When a dish lists no allergens, the interface describes the label as none listed. That wording is intentional because an empty label cannot establish whether cross contact is possible.
+
+## 07:00 — Review the live cart
+
+After adding a dish, the live cart displays the selected item and its price. The subtotal lets the user see the current cost before requesting an order preview. The cart belongs to the authenticated demonstration user. Backend validation checks relevant rules when items are added and when an order is prepared. Refreshing the cart retrieves its current state. If a request fails, check that the API and MCP services are running. The next action is to request a preview, which creates a review step before any order is placed. In this example, the cart is still reversible. The user can inspect the subtotal and decide whether to continue. The preview provides the amount that will be confirmed.
+
+## 08:00 — Approval and safety
+
+The preview shows the order details, total and estimated delivery time. The confirmation button remains disabled until the user acknowledges the review. For orders above the high value threshold, an additional acknowledgment is required. The backend uses a fresh single use confirmation rather than trusting the model to authorize a purchase. Dismissing the preview clears the pending confirmation in the interface. This design keeps the final decision with the user. For the demonstration, we will approve only the test order shown here in the isolated environment. The confirmation identifier binds the review to a specific pending order. Reusing an old identifier should fail. This reduces the chance of duplicate or stale submissions after an interface retry.
+
+## 09:00 — Place the demo order
+
+Once the user has reviewed the preview, selecting the confirmation control submits the order. The commerce API validates the confirmation and records the order for the current user. The response supplies an identifier and status that the interface can use for tracking. The cart is updated after a successful placement. A failed or expired confirmation should lead the user back to review instead of silently placing another order. In this video, the order exists only in the demonstration database. No payment or restaurant delivery is triggered. The resulting order identifier is useful for later lookup. In the interface, the latest order can appear in the tracking panel. A response error should be checked before attempting another submission.
+
+## 10:00 — Track an order
+
+The orders panel can load the current user's order history. Select an order and refresh its status, or enter its identifier for tracking. Ownership checks prevent access to orders belonging to another user. In this local simulation, a newly placed order can remain in the placed state until its status is advanced through the simulator. Cancellation is available only while the order is eligible. The interface reports the resulting status. Updating a profile should preserve the user identity so existing orders do not disappear from the list. For the simulation, status can move through accepted, preparing, out for delivery and delivered. Cancellation is restricted once delivery begins. Refreshing retrieves the current recorded state.
+
+## 11:00 — Explore the API
+
+FastAPI exposes interactive documentation for the commerce service. The documentation lists routes for restaurant discovery, cart operations, order previews and tracking. The API is responsible for validating requests and returning structured responses. Its health endpoint provides a simple readiness check. The MCP service runs separately and exposes tools used by the agent and interface. During development, the services can be started in separate terminals. The API documentation is useful for inspecting request formats, but protected actions still require a valid demonstration token. An interactive API page can help a developer inspect schemas and response codes. Use demonstration credentials for local testing and avoid copying bearer tokens into screenshots or shared documents.
+
+## 12:00 — How the assistant works
+
+The conversational agent receives the user's request and the active profile. It selects from the available tools to search restaurants, inspect menus or prepare an order. Tool responses provide the facts used in the answer. The orchestrator tracks the conversation and enforces the preview and confirmation flow. Credentials are removed from tool output before it is presented to the model. Groq provides the language model when configured. Provider access and rate limits can affect chat availability, so the interface also supports direct browsing and ordering controls. The model is not the source of truth for prices or availability. Tool results and server validation supply those details. A tool error should be surfaced clearly so the user can retry.
+
+## 13:00 — Safety at the service layer
+
+Safety rules are implemented in application code. The commerce layer checks dietary compatibility, listed allergens, restaurant availability and order ownership. Confirmation flags are validated strictly. High value orders require an additional acknowledgment. The agent also controls when a preview can become a confirmed order. Regression tests cover credential removal and confirmation behavior. These safeguards help prevent accidental actions in the demonstration. Production deployment would require stronger identity verification, operational controls and a reliable process for maintaining food safety information. The same checks need to apply when a request comes directly through the API. Protecting only the chat prompt would leave other paths open. The tests exercise the business rules separately.
+
+## 14:00 — Testing the project
+
+The project has a Python test suite covering the commerce API, MCP tools, agent behavior and frontend interactions. The latest full verification reported one hundred and fourteen passing tests. Some tests create temporary files for Streamlit and configuration checks. In a restricted Windows sandbox, those tests can fail with permission errors, so the successful verification was run in an environment with access to temporary directories. A test result establishes behavior under the tested conditions. It does not guarantee that every external provider request or deployment environment will succeed. The frontend tests exercise interactions such as adding a dish and loading orders. The safety tests cover invalid confirmations and access restrictions. These checks are useful when changing the interface or agent.
+
+## 15:00 — Runtime verification
+
+The import verification confirms the expected record counts and checks for orphan dish references. The runtime verification starts the API, MCP and Streamlit on temporary local ports, checks their readiness and stops the processes it started. This is a useful check before presenting the project. It verifies service startup and health endpoints. It does not replace a browser walkthrough of the interactive controls. The demo shown earlier exercises discovery, cart review and a simulated order using an isolated database. Keep your own existing order records separate from test data. A readiness check is particularly helpful when several services run together. It can detect a failed startup before the user opens the interface. Port conflicts should be resolved by identifying the owner.
+
+## 16:00 — Running locally
+
+To run the application, open three PowerShell terminals in the project folder. Start the commerce API with Python dash M Uvicorn app dot main colon app, on port eight thousand. Start the MCP server with Python dash M Uvicorn mcp underscore server dot server colon app, on port eight thousand and one. In the third terminal run Python dash M Streamlit run frontend slash app dot py. Open localhost port eight thousand five hundred and one. If a port is already in use, check which process owns it before stopping anything. Keep the Groq key private in the local environment file. Install the dependencies in a virtual environment before starting the services. The README contains the exact commands. Configure the Groq key only on your own machine and keep it out of source control.
+
+## 17:00 — Known limitations
+
+There are several limitations to mention. Order statuses are simulated and do not represent a real delivery network. The language model can be unavailable or rate limited, while the catalog controls remain usable. The reference intent evaluation recorded thirty seven of forty expectations, with three cases affected by missing matching dishes in the dataset. Allergen filtering depends on the available labels and cannot verify cross contact. The evaluation authentication endpoint is intended for local use. A public deployment would need verified identities, security review and operational monitoring. The evaluation cases are deliberately isolated from real order data. The reference evaluator does not need a model key. An optional external model evaluation can consume provider quota and should be run intentionally.
+
+## 18:00 — Submission checklist
+
+For submission, include the source code, requirements, tests, documentation and seeded database. Keep the environment file, API keys, virtual environments and caches out of the package. The README describes setup and service commands. The progress document records implementation stages and verification results. The final demo guide provides a walkthrough and a checklist. Before sharing, inspect the archive contents and confirm that a fresh local setup can follow the instructions. If the evaluator requires a particular format, check its submission instructions before packaging the files. Before handing over the project, run the test suite and runtime checks once more. Open the interface and confirm the core workflow. Avoid including private configuration or personal order records in the submission.
+
+## 19:00 — Closing summary
+
+To summarize, Twiggy Genie connects a food catalog, a conversational assistant and a validated ordering workflow. Users can set preferences, discover matching dishes, review a cart, approve a simulated order and track its status. The architecture separates interface, tool access and commerce rules, making the main behavior testable. The project includes automated tests and local runtime checks. The demonstration highlights both the working flow and the limits of the current data and authentication design. Thank you for watching the Twiggy Genie project demonstration. The central takeaway is that a useful ordering assistant needs both a conversational interface and reliable transaction controls. The project demonstrates how those pieces can work together in a local environment.
