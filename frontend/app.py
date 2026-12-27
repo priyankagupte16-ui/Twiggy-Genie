@@ -8,6 +8,7 @@ Run with:
 from __future__ import annotations
 
 import html
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -290,6 +291,12 @@ def _handle_chat_submission(prompt: str, config: AgentConfig) -> None:
             {"role": "assistant", "content": err, "tool_calls": [], "error": err}
         )
         return
+
+    if os.environ.get("TWIGGY_CLOUD_DEMO") == "1":
+        from cloud_runtime import allow_cloud_chat
+        if not allow_cloud_chat():
+            st.warning("The shared AI demo limit has been reached. Browse and order controls remain available.")
+            return
 
     st.session_state["chat_history"].append(
         {"role": "user", "content": prompt, "tool_calls": []}

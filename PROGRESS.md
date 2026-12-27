@@ -1,5 +1,11 @@
 # Twiggy Genie progress
 
+## Cloud submission preparation
+
+Added a Streamlit Cloud entry point and loopback service manager, a temporary cloud database, a shared AI chat usage limit, architecture diagrams and submission documentation. Local startup verification passed for the API, MCP and Streamlit interface. The full test suite passed with 116 tests. A hosted deployment and its public URL still require a Streamlit Cloud account.
+
+Modified `app/db/session.py`, `frontend/app.py`, `.gitignore` and `README.md`. Added `cloud_app.py`, `cloud_runtime.py`, `ARCHITECTURE.md`, `scripts/verify_cloud.py` and `tests/test_cloud_runtime.py`.
+
 ## Final demo preparation
 
 Added `docs/FINAL_DEMO.md` and linked it from `README.md`. The full test suite passed with 114 tests when run outside the managed sandbox. The sandbox run encountered Windows temporary-directory permission errors in five tests. The demo guide documents startup, approval, tracking, and local-only security limitations.

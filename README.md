@@ -1,5 +1,9 @@
 # Twiggy Genie
 
+Twiggy Genie is a food-ordering demo with dietary and allergen filtering, AI-assisted discovery, explicit order approval and tracking.
+
+See [Architecture](ARCHITECTURE.md) for diagrams, the data model, interfaces and trade-offs.
+
 For the final walkthrough and submission checklist, see [Final demo](docs/FINAL_DEMO.md).
 
 Twiggy Genie is a food-ordering agent backed by a FastAPI commerce service, an MCP server, a Groq-powered agent, and a Streamlit frontend.
@@ -14,6 +18,32 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 python -m scripts.verify_import
 ```
+
+## Cloud deployment
+
+Deploy `cloud_app.py` from the `main` branch on [Streamlit Community Cloud](https://share.streamlit.io). The entry point starts the commerce API and MCP on loopback and uses a temporary copy of the seeded database. Use Python 3.12.
+
+In **Advanced settings → Secrets**, optionally set `GROQ_API_KEY` and `GROQ_MODEL` as top-level TOML values. Never commit the key. Without a key, browsing, cart, approval and tracking still work.
+
+After deployment, test the HTTPS URL in an incognito window. Set the app's sharing setting to public if the submission requires access without sign-in. The repository must also be public for the submission checklist. Review repository contents and history before changing visibility.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| Restaurant and menu discovery | Implemented |
+| Diet, listed allergen and budget checks | Implemented |
+| Groq chat and MCP tool calling | Implemented; requires a key and provider availability |
+| Cart, preview and explicit confirmation | Implemented |
+| Order history, tracking and cancellation | Implemented; statuses are simulated |
+| Payments and real restaurant fulfillment | Outside demo scope |
+| Cloud deployment | Entry point provided; deployment and live URL require a Streamlit account |
+
+No test login is required. Start a demo profile with **Start / Update Session**. The session token is created automatically.
+
+## AI usage log
+
+AI assistance was used to review and extend the existing project, implement safety checks and regression tests, refine the Streamlit interface, troubleshoot Groq and tracking behavior, prepare documentation and generate the narrated demo. The application uses Groq for conversational tool selection and responses when configured. Business rules and confirmation checks run in code. Review and understand the implementation before presenting it.
 
 The repository includes the seeded SQLite database. If starting with a new database, run `python -m scripts.import_data`. This command drops and recreates the commerce tables, including user, cart and order records. Back up any existing database before using it.
 
